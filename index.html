@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>朝のリズム習慣</title>
+<meta name="claude:search" content="ホーム画面に入れて使うPWA版。朝の習慣づくりのためのウェブアプリ。昇る太陽の図がそのまま呼吸ペーサーになり、咀嚼・歩行のテンポ音、窓辺で光を浴びるミッション、ポジティブ想起の一行メモ、トリプトファン食事コンボ判定、今日の実行ログを1画面で扱う。夜明けの空の配色。">
+<meta name="theme-color" content="#1d1b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm morning
+   IDEA a sunrise over the horizon: the sun is the pacer, the sky is the clock
+   PICTURE large dawn sky; sun swells on inhale, sinks on exhale, beats on tempo
+   COLOUR indigo night #1d1b3a, dawn amber #ffb347, sky rose #ff7a6b, daylight #f6f3ea
+   TYPE Zen Kaku Gothic New 900 + 400
+   LAYOUT laptop: sky left 60%, controls right; phone: title, sky, controls */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ea,#14132a);--ink:light-dark(#1d1b3a,#f3efe4);--mute:light-dark(#5b5874,#b4b0cc);--card:light-dark(#fffdf7,#1f1d3d);--line:light-dark(#e0dacb,#34315a);--sun:#ffb347;--rose:#ff7a6b;--ind:#1d1b3a;--ok:light-dark(#2f7d4f,#7fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px;font-weight:900}
+p{margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+.sub{color:var(--mute);max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+.sky{position:relative;min-height:460px;border-radius:18px;overflow:hidden;background:var(--ind)}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.readout{position:absolute;left:20px;top:16px;color:#fff;text-shadow:0 1px 6px #0006}
+.readout b{display:block;font-size:clamp(34px,5vw,56px);line-height:1;font-weight:900}
+.readout span{font-size:15px;opacity:.9}
+.timer{position:absolute;right:20px;top:18px;color:#fff;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #0006}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:color-mix(in srgb,var(--line) 60%,transparent);padding:4px;border-radius:12px}
+.tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:700 14px inherit;font-family:inherit;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0002}
+button,select,input{font-family:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}
+.btn.main{background:var(--ind);color:#fff;border-color:var(--ind)}
+:root:not([data-theme=light]) .btn.main{background:light-dark(var(--ind),var(--sun));color:light-dark(#fff,#1d1b3a);border-color:transparent}
+.btn:focus-visible,.tabs button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{font-size:15px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--rose);height:32px}
+input[type=text]{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.note{font-size:13.5px;color:var(--mute)}
+.view[hidden]{display:none}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.kv b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sun);color:#1d1b3a;border-color:var(--sun);font-weight:700}
+.gauge{display:grid;gap:6px}
+.gauge div{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.bar{height:12px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rose);border-radius:6px;transition:width .3s}
+.log{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cell{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.cell b{display:block;font-size:15px}
+.cell span{font-size:13.5px;color:var(--mute)}
+.cell.done{background:color-mix(in srgb,var(--sun) 30%,var(--card));border-color:var(--sun)}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:700}
+.mission{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#1d1b3a;cursor:pointer}
+.mission.on{display:flex}
+.mission h2{font-size:clamp(26px,5vw,44px);line-height:1.15;max-width:18ch}
+.mission p{font-size:17px;max-width:40ch}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.stats div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.stats span,.stats small{display:block;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:clamp(24px,4vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+select,input[type=time]{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.caps{display:grid;gap:4px}
+.caps div{display:flex;justify-content:space-between;gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding:6px 0}
+.caps i{font-style:normal;white-space:nowrap;font-weight:700}
+.caps .y{color:var(--ok)}.caps .n{color:var(--rose)}
+#walkBox,#chewBox{display:grid;gap:8px}
+#walkBox[hidden],#chewBox[hidden]{display:none}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.band:first-child{padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top))}
+@media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.stage,.lower{grid-template-columns:minmax(0,1fr)}.log{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}}
+@media(max-width:600px){.sky{min-height:340px}.tabs button{font-size:13px}table{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>朝のリズム習慣</h1>
+      <p class="sub">光・リズム運動・ポジティブ想起・食事を、セロトニン神経に関わるとされる行動として毎朝こなすためのペーサー。画面はスイッチであって、分泌そのものは起こせない。</p>
+    </div>
+    <p class="note" id="today"></p>
+  </div>
+
+  <div class="stage">
+    <div class="sky" id="sky" aria-label="昇る太陽のペーサー">
+      <svg id="svg" aria-hidden="true"></svg>
+      <div class="readout"><b id="phase">待機中</b><span id="phaseSub">太陽が膨らむ間に吸い、沈む間に吐く</span></div>
+      <div class="timer" id="clock">5:00</div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-v="breath" aria-selected="true">呼吸</button>
+        <button role="tab" data-v="tempo" aria-selected="false">リズム</button>
+        <button role="tab" data-v="light" aria-selected="false">朝光</button>
+        <button role="tab" data-v="mind" aria-selected="false">想起</button>
+        <button role="tab" data-v="food" aria-selected="false">食事</button>
+      </div>
+
+      <section class="view" id="v-breath">
+        <h2>腹式リズム呼吸</h2>
+        <label for="inh">吸う <b id="inhV">4</b> 秒</label>
+        <input type="range" id="inh" min="3" max="6" value="4">
+        <label for="exh">吐く <b id="exhV">6</b> 秒</label>
+        <input type="range" id="exh" min="4" max="10" value="6">
+        <label for="bmin">時間 <b id="bminV">5</b> 分</label>
+        <input type="range" id="bmin" min="1" max="10" value="5">
+        <div class="row"><button class="btn main" id="bGo">開始</button><button class="btn" id="bStop">止める</button></div>
+        <p class="note">吐く方を長くすると1分あたり約6回の遅い呼吸になる。音は開始ボタンを押した後に鳴る。</p>
+      </section>
+
+      <section class="view" id="v-tempo" hidden>
+        <h2>咀嚼・歩行テンポ</h2>
+        <div class="chips" id="tPreset">
+          <button class="chip" data-k="walk" aria-pressed="true">歩行（センサー）</button>
+          <button class="chip" data-k="chew" aria-pressed="false">咀嚼 70/分・20分</button>
+        </div>
+        <div id="walkBox">
+          <div class="stats">
+            <div><span>歩調</span><b id="wCad">—</b><small>歩/分</small></div>
+            <div><span>歩数</span><b id="wSteps">0</b><small>歩</small></div>
+            <div><span>目標帯</span><b id="wIn">0:00</b><small>帯内の時間</small></div>
+          </div>
+          <label for="wTarget">目標 <b id="wTargetV">110</b> 歩/分（100以上が中強度の目安）</label>
+          <input type="range" id="wTarget" min="90" max="130" value="110">
+          <label for="clk">クリック音</label>
+          <select id="clk"><option value="sync">自分の歩調に同期</option><option value="lead">目標テンポで先導</option><option value="off">鳴らさない</option></select>
+          <div class="row"><button class="btn main" id="wGo">歩き始める（30分）</button><button class="btn" id="wStop">止める</button></div>
+          <p class="note" id="wMsg">スマホはポケットか手に持つ。計測中は画面を点けたままにする（ロック中はブラウザがセンサーを止める）。</p>
+        </div>
+        <div id="chewBox" hidden>
+          <label for="bpm">テンポ <b id="bpmV">70</b> 回/分</label>
+          <input type="range" id="bpm" min="50" max="100" value="70">
+          <div class="row"><button class="btn main" id="tGo">開始（20分）</button><button class="btn" id="tTap">タップで合わせる</button><button class="btn" id="tStop">止める</button></div>
+        </div>
+        <div class="gauge" id="curve"></div>
+        <p class="note">5分で立ち上がり20〜30分で頭打ち、という曲線は有田秀穂氏らの主張に基づく目安で、ここでは経過時間を描いているだけ。歩調100歩/分 ≒ 3METs は Tudor-Locke ら（2018, 2019）。</p>
+      </section>
+
+      <section class="view" id="v-light" hidden>
+        <h2>朝光ミッション</h2>
+        <p>画面を全面の夜明け色→6500K相当の白に変え、最後に「窓を開けて空を見る」指示を出す。</p>
+        <div class="kv"><span>スマホ画面（至近距離）</span><b>約100〜500 lx</b></div>
+        <div class="kv"><span>曇りの屋外・朝</span><b>約1,000〜10,000 lx</b></div>
+        <div class="kv"><span>晴天の屋外</span><b>10,000 lx以上</b></div>
+        <div class="kv"><span>光療法器の標準</span><b>10,000 lx・30分</b></div>
+        <div class="row"><button class="btn main" id="lGo">60秒サンライズ</button></div>
+        <p class="note">画面は覚醒の合図にとどまる。照度の本体は窓辺か屋外で、15秒では足りない。10分以上が現実的な目安。</p>
+      </section>
+
+      <section class="view" id="v-mind" hidden>
+        <h2>30秒ポジティブ想起</h2>
+        <div class="chips" id="prompts">
+          <button class="chip" aria-pressed="true">今日楽しみなこと</button>
+          <button class="chip" aria-pressed="false">最近うれしかったこと</button>
+          <button class="chip" aria-pressed="false">感謝したい人</button>
+        </div>
+        <label for="mText">一行だけ書く</label>
+        <input type="text" id="mText" maxlength="80" placeholder="昼に新しい店のカレーを食べる">
+        <div class="row"><button class="btn main" id="mSave">保存</button><span class="note" id="mMsg"></span></div>
+        <p class="note">根拠の Perreau-Linck ら（2007）は健常者15人程度の小規模PET研究で、幸福感の自己評価と前帯状皮質のトレーサー取り込みの相関を示したもの。「書けば合成が増える」までは示していない。</p>
+      </section>
+
+      <section class="view" id="v-food" hidden>
+        <h2>朝食コンボ判定</h2>
+        <div class="chips" id="foods"></div>
+        <div class="gauge" id="foodG"></div>
+        <p class="note" id="foodMsg"></p>
+      </section>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>今日の実行ログ</h2>
+  <p class="note">行動の実行記録であり、セロトニン量の推定値ではない。この端末のブラウザにだけ保存される。</p>
+  <div class="log" id="log"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>毎朝の起動</h2>
+  <div class="setup">
+    <div class="panel">
+      <label for="wake">起床時刻</label>
+      <input type="time" id="wake" value="06:30">
+      <div class="row">
+        <button class="btn main" id="ics">カレンダーに毎日のアラームを追加</button>
+        <button class="btn" id="nPerm">通知を許可</button>
+        <button class="btn" id="install" hidden>ホーム画面にインストール</button>
+      </div>
+      <p class="note" id="setMsg">確実に鳴らすのはカレンダーのアラーム（.ics）。アラームを開いてアプリに戻る運用にする。アプリを開いたままなら起床時刻に通知とサンライズ画面が出る。</p>
+    </div>
+    <div class="panel">
+      <b>この端末で使える機能</b>
+      <div class="caps" id="caps"></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap lower">
+  <div>
+    <h2>画面でできること、できないこと</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>要素</th><th>画面の役割</th><th>限界</th></tr></thead>
+      <tbody>
+        <tr><td>朝の光</td><td>起床の合図、窓辺への誘導</td><td>照度が1桁以上足りない。代替不可</td></tr>
+        <tr><td>リズム運動</td><td>テンポ提示、時間管理</td><td>動くのは体。画面は拍を出すだけ</td></tr>
+        <tr><td>呼吸</td><td>視覚ペーサーとして十分機能</td><td>効果研究の多くは自律神経指標で、脳内セロトニン直接測定ではない</td></tr>
+        <tr><td>ポジティブ想起</td><td>問いかけと記録</td><td>根拠は小規模・相関研究</td></tr>
+        <tr><td>食事</td><td>組み合わせの学習</td><td>脳に届くかは食事全体のアミノ酸比で決まる</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>根拠の強さ</h2>
+    <p>人の脳内セロトニンは直接測れず、PET・髄液・血中代謝物などの間接指標しかない。光（Lambert ら 2002、日照量と脳静脈血中セロトニン代謝回転の相関）は比較的確かな部類。リズム運動・咀嚼の「5分で上がり30分で頭打ち」は主に動物実験と少数の研究者の主張に依り、人での定量的な裏づけは弱い。</p>
+    <p>したがってこのアプリの価値は「分泌を出す」ことではなく、光・運動・睡眠リズムという、気分と睡眠に効果が確認されている生活行動を毎朝確実に実行させる点にある。</p>
+  </div>
+</div></div>
+
+<div class="mission" id="mission" role="dialog" aria-label="朝光ミッション">
+  <h2 id="msTitle">目を開けて、画面を見る</h2>
+  <p id="msText">夜明けの色から昼の白へ変わる。終わったら窓へ。</p>
+  <div class="row" style="justify-content:center"><button class="btn main" id="msGo" hidden>サンライズを始める</button><button class="btn" id="msClose">閉じる</button></div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
